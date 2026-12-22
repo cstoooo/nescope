@@ -1,9 +1,13 @@
 // The `nescope` command line tool.
 //
-// Today it runs a CPU-only image: it loads a flat binary, executes a chosen
-// number of instructions and prints the state after each one in the layout
-// `nestest.log` uses. That makes the tool useful before the PPU and cartridges
-// exist, because a trace can be diffed against a reference emulator's output.
+// `--inspect` reports a cartridge's header, `--run` boots it and runs whole
+// frames, and `--trace` prints one line per instruction in the layout
+// `nestest.log` uses so that a run can be diffed against a reference emulator.
+//
+// Every failure exits non-zero. The output a run produces is also the only way
+// a caller sees its result, so a run that stopped early writes no save, PNG or
+// WAV: emitting them anyway would turn a rejected cartridge into something that
+// looks like success to a script checking `$?` or looking for the file.
 
 ///|
 /// Entry point: dispatches on the first argument.
@@ -20,6 +24,7 @@ fn main {
     _ => {
       println("nescope: unknown command \{args[1]}")
       print_usage()
+      @env.exit(1)
     }
   }
 }
@@ -52,19 +57,19 @@ fn inspect(args : Array[String]) -> Unit {
     Some(p) => p
     None => {
       println("nescope: --inspect needs a file")
-      return
+      @env.exit(1)
     }
   }
   let bytes = @fs.read_file_to_bytes(path) catch {
     e => {
       println("nescope: cannot read \{path}: \{Repr(e)}")
-      return
+      @env.exit(1)
     }
   }
   let cart = @lib.Cart::parse(bytes) catch {
     e => {
       println("nescope: \{path}: \{e.to_string()}")
-      return
+      @env.exit(1)
     }
   }
   let prg_bytes = cart.prg.length().to_int64()
@@ -107,13 +112,13 @@ fn run_rom(args : Array[String]) -> Unit {
   let bytes = @fs.read_file_to_bytes(path) catch {
     e => {
       println("nescope: cannot read \{path}: \{Repr(e)}")
-      return
+      @env.exit(1)
     }
   }
   let cart = @lib.Cart::parse(bytes) catch {
     e => {
       println("nescope: \{path}: \{e.to_string()}")
-      return
+      @env.exit(1)
     }
   }
   // A battery-backed cartridges's RAM lives in a file beside the ROM, named the
@@ -149,8 +154,16 @@ fn run_rom(args : Array[String]) -> Unit {
   println(
     "pc         \{hex4(console.cpu.pc)}  a=\{hex2(console.cpu.a)} x=\{hex2(console.cpu.x)} y=\{hex2(console.cpu.y)} sp=\{hex2(console.cpu.sp)}",
   )
+  // A run that stopped early has nothing worth writing: the frame is incomplete
+  // and the audio is a fraction of the run that was asked for. Those files are
+  // also the only way a caller sees the result, so producing them after a
+  // failure would turn a rejected cartridge into a plausible-looking success —
+  // and exiting zero would make it one to any script checking `$?`. Both the
+  // outputs and the exit code are therefore withheld together.
   if stopped != "" {
     println("stopped    \{stopped}")
+    println("nescope: \{stopped}")
+    @env.exit(1)
   }
   if console.cart.has_battery {
     let data = console.cart.save_data()
@@ -195,7 +208,7 @@ fn trace(args : Array[String]) -> Unit {
     Some(p) => p
     None => {
       println("nescope: --trace needs a file")
-      return
+      @env.exit(1)
     }
   }
   let limit = match option(args, "--limit") {
@@ -209,7 +222,7 @@ fn trace(args : Array[String]) -> Unit {
   let image = @fs.read_file_to_bytes(path) catch {
     e => {
       println("nescope: cannot read \{path}: \{Repr(e)}")
-      return
+      @env.exit(1)
     }
   }
   // A .nes image is a cartridge, not a flat binary: feeding one to the flat-RAM
@@ -221,7 +234,7 @@ fn trace(args : Array[String]) -> Unit {
     let cart = @lib.Cart::parse(image) catch {
       e => {
         println("nescope: \{path}: \{e.to_string()}")
-        return
+        @env.exit(1)
       }
     }
     let console = @lib.Console::new(cart)
@@ -277,7 +290,7 @@ fn run_console_trace(console : @lib.Console, limit : Int64) -> Unit {
       Ok(_) => ()
       Err(e) => {
         println("stopped: \{e.to_string()}")
-        return
+        @env.exit(1)
       }
     }
     n = n + 1L
@@ -295,7 +308,7 @@ fn run_trace(cpu : @lib.Cpu, ram : @lib.FlatRam, limit : Int64) -> Unit {
       Ok(_) => ()
       Err(e) => {
         println("stopped: \{e.to_string()}")
-        return
+        @env.exit(1)
       }
     }
     n = n + 1L
@@ -445,7 +458,7 @@ fn trailing(text : String, width : Int32) -> String {
   if pad <= 0 {
     return text
   }
-  let buf = StringBuilder(size_hint=width)
+  let buf = StringBuilder(capacity=width)
   buf.write_string(text)
   for _ in 0..<pad {
     buf.write_char(' ')
@@ -461,7 +474,7 @@ fn padded(text : String, width : Int32) -> String {
   if pad <= 0 {
     return text
   }
-  let buf = StringBuilder(size_hint=width)
+  let buf = StringBuilder(capacity=width)
   for _ in 0..<pad {
     buf.write_char('0')
   }

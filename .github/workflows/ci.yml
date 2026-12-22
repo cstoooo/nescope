@@ -48,3 +48,31 @@ jobs:
         run: |
           moon run cmd/main -- --inspect internal/fixtures/nestest.nes
           moon run cmd/main -- --run internal/fixtures/nestest.nes --frames 2
+
+      # An unsupported cartridge has to fail at the process level, not just in
+      # its output: a script that checks `$?` saw success for a run that never
+      # executed an instruction. `nestest` is retagged as mapper 5 (MMC5) in
+      # place, which the header parser accepts and the board table does not.
+      #
+      # The mapper number is split across the high nibble of byte 6 and the high
+      # nibble of byte 7, not the low ones: writing 0x05 into byte 6 instead
+      # would set the trainer bit and shift where the chips start.
+      - name: The CLI fails on a cartridge it cannot run
+        run: |
+          python3 - <<'PY'
+          data = bytearray(open('internal/fixtures/nestest.nes', 'rb').read())
+          data[6] = (data[6] & 0x0F) | 0x50
+          data[7] = data[7] & 0x0F
+          open('/tmp/unsupported.nes', 'wb').write(bytes(data))
+          PY
+          moon run cmd/main -- --inspect /tmp/unsupported.nes | grep -q 'unsupported'
+          if moon run cmd/main -- --run /tmp/unsupported.nes --write-png /tmp/unsupported.png; then
+            echo "an unimplemented mapper exited 0"
+            exit 1
+          fi
+          test ! -f /tmp/unsupported.png
+
+      - name: The CLI fails on an unreadable file and an unknown command
+        run: |
+          if moon run cmd/main -- --inspect /nonexistent.nes; then exit 1; fi
+          if moon run cmd/main -- --no-such-command; then exit 1; fi

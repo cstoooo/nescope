@@ -82,10 +82,11 @@ last frame, with the same name and format every other emulator uses. A board
 without a battery writes nothing, so a stray `.srm` is never clobbered.
 
 `--trace` still exists for flat binaries: it loads an image at `$C000` and prints
-one line per instruction in the layout `nestest.log` uses. Its `(?)` column is
-the mnemonic, which this build does not disassemble yet. It is left visibly
-empty rather than filled with a guess so that a column that disagrees with a
-reference trace is known to be a state difference and not a formatting one.
+one line per instruction in the layout `nestest.log` uses. The 151 official
+opcodes are disassembled; the undocumented ones this emulator executes are left
+as `(?)` rather than filled with one of the several mnemonics in use, so a
+column that disagrees with a reference trace is known to be a state difference
+and not a formatting one.
 
 ## What works today
 
