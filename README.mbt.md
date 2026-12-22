@@ -86,10 +86,10 @@ without a battery writes nothing, so a stray `.srm` is never clobbered.
 
 `--trace` still exists for flat binaries: it loads an image at `$C000` and prints
 one line per instruction in the layout `nestest.log` uses. The 151 official
-opcodes are disassembled; the undocumented ones this emulator executes are left
-as `(?)` rather than filled with one of the several mnemonics in use, so a
-column that disagrees with a reference trace is known to be a state difference
-and not a formatting one.
+opcodes are disassembled; the undocumented ones this emulator executes are shown
+as `(undocumented)` rather than filled with one of the several mnemonics in use,
+so a column that disagrees with a reference trace is known to be a state
+difference and not a formatting one.
 
 ## What works today
 
@@ -97,6 +97,7 @@ and not a formatting one.
 |---|---|
 | All 151 official 6502 opcodes with data-sheet cycle counts | done |
 | Unofficial opcodes: LAX, SAX, SLO, RLA, SRE, RRA, DCP, ISC, ANC, ALR, ARR, SBX, multi-byte NOPs | done |
+| The twelve KIL/JAM opcodes and `0xAB` (LAX immediate) raise rather than run | deliberate |
 | Page-crossing penalties on `abs,X` / `abs,Y` / `(zp),Y` reads | done |
 | Branch penalties including the page-crossing extra | done |
 | The `JMP ($xxFF)` page-boundary bug | done |

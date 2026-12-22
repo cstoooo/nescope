@@ -8,6 +8,15 @@
 //
 // The single-opcode arms follow the data sheet line by line, which makes a wrong
 // count easy to see against the entry it came from.
+//
+// Thirteen of the 256 opcodes have no arm and fall through to `UnknownOpcode`.
+// Twelve of them are the KIL/JAM group — 0x02, 0x12, 0x22, 0x32, 0x42, 0x52,
+// 0x62, 0x72, 0x92, 0xB2, 0xD2, 0xF2 — which lock the processor up until reset
+// on real hardware: no program that is meant to keep running reaches one, and
+// the trace that a test would compare against cannot exist past it. The
+// thirteenth, 0xAB, is LAX with immediate addressing, whose result is unstable
+// on the real chip and which no conformance ROM requires. Raising is the honest
+// outcome for all thirteen; executing them would mean inventing behaviour.
 
 ///|
 /// A read-modify-write operation applied to a memory location.
