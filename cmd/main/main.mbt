@@ -160,9 +160,11 @@ fn run_rom(args : Array[String]) -> Unit {
   // failure would turn a rejected cartridge into a plausible-looking success —
   // and exiting zero would make it one to any script checking `$?`. Both the
   // outputs and the exit code are therefore withheld together.
+  //
+  // The reason goes out once, on the `stopped` line that belongs to the report
+  // above, rather than repeated as a separate error message.
   if stopped != "" {
     println("stopped    \{stopped}")
-    println("nescope: \{stopped}")
     @env.exit(1)
   }
   if console.cart.has_battery {
