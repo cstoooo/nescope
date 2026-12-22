@@ -138,7 +138,7 @@ test "a frame counter write restarts the sequence" {
 ///|
 test "the console takes the frame interrupt through the IRQ vector" {
   // A cartridge whose maskable vector points at a handler that writes a flag.
-  let out = Buffer::Buffer(size_hint=16 + 0x4000 + 0x2000)
+  let out = Buffer::Buffer(capacity=16 + 0x4000 + 0x2000)
   out.write_byte(b'N')
   out.write_byte(b'E')
   out.write_byte(b'S')
@@ -148,7 +148,7 @@ test "the console takes the frame interrupt through the IRQ vector" {
   for _ in 0..<10 {
     out.write_byte(b'\x00')
   }
-  let body = Buffer::Buffer(size_hint=0x4000)
+  let body = Buffer::Buffer(capacity=0x4000)
   for _ in 0..<0x4000 {
     body.write_byte(b'\xEA')
   }

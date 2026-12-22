@@ -82,7 +82,7 @@ fn hex_digits(value : Int64, digits : Int32) -> String {
   if pad <= 0 {
     return text
   }
-  let buf = StringBuilder(size_hint=digits)
+  let buf = StringBuilder(capacity=digits)
   for _ in 0..<pad {
     buf.write_char('0')
   }

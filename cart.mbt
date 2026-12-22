@@ -316,7 +316,7 @@ fn mirroring_of(flags6 : UInt32) -> Mirroring {
 ///|
 /// Copies a range out of the image.
 fn slice_bytes(bytes : Bytes, start : Int64, count : Int64) -> Bytes {
-  let out = Buffer::Buffer(size_hint=count.to_int())
+  let out = Buffer::Buffer(capacity=count.to_int())
   for i in 0..<count.to_int() {
     out.write_byte(bytes.at(start.to_int() + i))
   }
@@ -402,9 +402,9 @@ pub fn Mirroring::name(self : Mirroring) -> String {
 /// real save from a different game sharing the name.
 pub fn Cart::save_data(self : Cart) -> Bytes {
   if !self.has_battery {
-    return Bytes::new(0)
+    return Bytes::make(0, b'\x00')
   }
-  let out = Buffer::Buffer(size_hint=self.prg_ram.length())
+  let out = Buffer::Buffer(capacity=self.prg_ram.length())
   for i in 0..<self.prg_ram.length() {
     out.write_byte(self.prg_ram[i])
   }

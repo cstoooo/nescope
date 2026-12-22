@@ -18,7 +18,7 @@ fn synth_rom(
   battery~ : Bool = false,
 ) -> Bytes {
   let out = Buffer::Buffer(
-    size_hint=16 + prg_banks * 0x4000 + chr_banks * 0x2000,
+    capacity=16 + prg_banks * 0x4000 + chr_banks * 0x2000,
   )
   out.write_byte(b'N')
   out.write_byte(b'E')
@@ -56,7 +56,7 @@ fn synth_rom_numbered_chr(
   chr_banks : Int32,
 ) -> Bytes {
   let out = Buffer::Buffer(
-    size_hint=16 + prg_banks * 0x4000 + chr_banks * 0x2000,
+    capacity=16 + prg_banks * 0x4000 + chr_banks * 0x2000,
   )
   out.write_byte(b'N')
   out.write_byte(b'E')
@@ -220,7 +220,7 @@ test "NROM ignores mapper writes" {
 /// whose character banking is finer than 8 KiB, and a page-numbered ROM is the
 /// only way to see that the fine banking actually works.
 fn synth_mmc3(chr_pages : Int32) -> Bytes {
-  let out = Buffer::Buffer(size_hint=16 + 0x2000 * 8 + chr_pages * 0x400)
+  let out = Buffer::Buffer(capacity=16 + 0x2000 * 8 + chr_pages * 0x400)
   out.write_byte(b'N')
   out.write_byte(b'E')
   out.write_byte(b'S')
@@ -348,7 +348,7 @@ test "MMC3's mirroring register switches between the single-screen modes" {
 /// Builds a cartridge whose program ROM is divided into 32 KiB banks, each filled
 /// with its own bank number.
 fn synth_32k_rom(mapper : Int32, banks : Int32, chr_banks : Int32) -> Bytes {
-  let out = Buffer::Buffer(size_hint=16 + banks * 0x8000 + chr_banks * 0x2000)
+  let out = Buffer::Buffer(capacity=16 + banks * 0x8000 + chr_banks * 0x2000)
   out.write_byte(b'N')
   out.write_byte(b'E')
   out.write_byte(b'S')

@@ -53,7 +53,7 @@ pub fn encode_png(frame : FixedArray[Byte]) -> Bytes {
   // of zero means "no prediction", which costs some compression ratio and saves
   // implementing the five prediction modes.
   let stride = 1 + SCREEN_WIDTH * 3
-  let raw = Buffer::Buffer(size_hint=stride * SCREEN_HEIGHT)
+  let raw = Buffer::Buffer(capacity=stride * SCREEN_HEIGHT)
   for y in 0..<SCREEN_HEIGHT {
     raw.write_byte(b'\x00')
     for x in 0..<SCREEN_WIDTH {
@@ -66,14 +66,14 @@ pub fn encode_png(frame : FixedArray[Byte]) -> Bytes {
     }
   }
   let compressed = zlib_stored(raw.to_bytes())
-  let out = Buffer::Buffer(size_hint=compressed.length() + 64)
+  let out = Buffer::Buffer(capacity=compressed.length() + 64)
   // The eight-byte signature every PNG file starts with.
   for byte in [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A] {
     out.write_byte(byte.reinterpret_as_uint().to_byte())
   }
   // IHDR carries the dimensions and the pixel format: 8-bit depth, colour type 2
   // (truecolour), no interlace.
-  let header = Buffer::Buffer(size_hint=13)
+  let header = Buffer::Buffer(capacity=13)
   write_u32(header, SCREEN_WIDTH.reinterpret_as_uint())
   write_u32(header, SCREEN_HEIGHT.reinterpret_as_uint())
   header.write_byte(b'\x08')
@@ -83,7 +83,7 @@ pub fn encode_png(frame : FixedArray[Byte]) -> Bytes {
   header.write_byte(b'\x00')
   write_chunk(out, "IHDR", header.to_bytes())
   write_chunk(out, "IDAT", compressed)
-  write_chunk(out, "IEND", Bytes::new(0))
+  write_chunk(out, "IEND", Bytes::make(0, b'\x00'))
   out.to_bytes()
 }
 
@@ -91,7 +91,7 @@ pub fn encode_png(frame : FixedArray[Byte]) -> Bytes {
 /// Writes a PNG chunk: length, type, payload and a CRC over type plus payload.
 fn write_chunk(out : Buffer, kind : String, payload : Bytes) -> Unit {
   write_u32(out, payload.length().reinterpret_as_uint())
-  let checked = Buffer::Buffer(size_hint=4 + payload.length())
+  let checked = Buffer::Buffer(capacity=4 + payload.length())
   for i in 0..<4 {
     checked.write_byte(
       kind.code_unit_at(i).to_int().reinterpret_as_uint().to_byte(),
@@ -158,7 +158,7 @@ fn crc_table_entry(index : Int32) -> UInt32 {
 /// it. Compressing would need a match finder and a Huffman coder for a frame that
 /// is a few hundred kilobytes.
 fn zlib_stored(data : Bytes) -> Bytes {
-  let out = Buffer::Buffer(size_hint=data.length() + 16)
+  let out = Buffer::Buffer(capacity=data.length() + 16)
   // The zlib header: deflate, 32 KiB window, no preset dictionary, and a check
   // value chosen so that the two header bytes form a multiple of 31.
   out.write_byte(b'\x78')

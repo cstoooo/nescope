@@ -484,7 +484,7 @@ test "crossing into the second nametable switches pages" {
 /// Every other rendering test drives `Ppu::tick` itself, which would still pass
 /// if the console never ticked the PPU at all.
 test "a program that enables the background gets pixels on screen" {
-  let out = Buffer::Buffer(size_hint=16 + 0x4000 + 0x2000)
+  let out = Buffer::Buffer(capacity=16 + 0x4000 + 0x2000)
   out.write_byte(b'N')
   out.write_byte(b'E')
   out.write_byte(b'S')
@@ -508,7 +508,7 @@ test "a program that enables the background gets pixels on screen" {
      0xA9, 0x0A, 0x8D, 0x01, 0x20, // LDA #$0A / STA $2001
      0x4C, 0x2D, 0x80, // JMP $802B, which is the byte after this instruction
   ]
-  let body = Buffer::Buffer(size_hint=0x4000)
+  let body = Buffer::Buffer(capacity=0x4000)
   for i in 0..<0x4000 {
     body.write_byte(
       if i < code.length() {

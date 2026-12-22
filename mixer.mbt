@@ -266,7 +266,7 @@ pub fn Mixer::run(self : Mixer, cycles : Int64, out : Array[UInt32]) -> Int32 {
 /// range and centred on zero, because a WAV player treats silence as zero and an
 /// unsigned 8-bit stream would be heard as a DC offset.
 pub fn encode_wav(samples : Array[UInt32], rate : UInt32) -> Bytes {
-  let out = Buffer::Buffer(size_hint=44 + samples.length() * 2)
+  let out = Buffer::Buffer(capacity=44 + samples.length() * 2)
   let data_length = samples.length() * 2
   write_ascii(out, "RIFF")
   write_le_u32(out, (36 + data_length).reinterpret_as_uint())
