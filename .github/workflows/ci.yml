@@ -57,6 +57,13 @@ jobs:
       # The mapper number is split across the high nibble of byte 6 and the high
       # nibble of byte 7, not the low ones: writing 0x05 into byte 6 instead
       # would set the trainer bit and shift where the chips start.
+      #
+      # Output goes to a file and is grepped afterwards rather than piped
+      # straight into `grep -q`. On the wasm backend a `println` that hits a
+      # closed pipe becomes `RuntimeError: unreachable`, so `cmd | grep -q`
+      # crashes the CLI as soon as grep exits on its first match — a fault in
+      # the pipeline, not in the tool, and one that would let this step pass for
+      # the wrong reason.
       - name: The CLI fails on a cartridge it cannot run
         run: |
           python3 - <<'PY'
@@ -65,7 +72,8 @@ jobs:
           data[7] = data[7] & 0x0F
           open('/tmp/unsupported.nes', 'wb').write(bytes(data))
           PY
-          moon run cmd/main -- --inspect /tmp/unsupported.nes | grep -q 'unsupported'
+          moon run cmd/main -- --inspect /tmp/unsupported.nes > /tmp/inspect.txt
+          grep -q 'unsupported' /tmp/inspect.txt
           if moon run cmd/main -- --run /tmp/unsupported.nes --write-png /tmp/unsupported.png; then
             echo "an unimplemented mapper exited 0"
             exit 1
