@@ -1,5 +1,8 @@
 # nescope
 
+[![CI](https://github.com/cstoooo/nescope/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/cstoooo/nescope/actions/workflows/ci.yml)
+[![mooncakes.io](https://img.shields.io/badge/mooncakes.io-cstoooo%2Fnescope-blue)](https://mooncakes.io/details/cstoooo/nescope)
+
 A Nintendo Entertainment System emulator in pure MoonBit.
 
 The console runs: CPU, PPU, cartridge and the bus that joins them. The whole
