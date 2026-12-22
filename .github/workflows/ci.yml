@@ -6,11 +6,17 @@ on:
   pull_request:
   workflow_dispatch:
 
-# Linux is the required job. macOS is allowed to fail or be cancelled without
-# turning the run red, because a macOS runner that sits in the queue long
-# enough is cancelled by GitHub rather than failed, and `continue-on-error`
-# does not cover cancellations — the badge went red with every actual step
-# green. A final `gate` job reports the run's real verdict from Linux alone.
+# Linux is the only job that runs on a push, and it is the one that decides the
+# badge. macOS is advisory and runs only when dispatched by hand.
+#
+# The reason is not that the macOS job is unreliable, but that GitHub cancels a
+# queued macOS runner when the free-runner pool is exhausted, and a cancelled
+# job makes the *run* `failure` no matter what the other jobs did. Neither
+# `continue-on-error` nor a downstream `gate` job changes that: the run-level
+# conclusion is computed from every job, so a cancelled macOS job reddened the
+# badge over a run in which every step that executed had passed. Keeping macOS
+# off the push trigger is the only arrangement where the badge means what it
+# says; `workflow_dispatch` keeps the macOS check available on demand.
 
 jobs:
   linux:
@@ -88,12 +94,12 @@ jobs:
           if moon run cmd/main -- --inspect /nonexistent.nes; then exit 1; fi
           if moon run cmd/main -- --no-such-command; then exit 1; fi
 
-  # The same steps on macOS, which is where the emulator is actually run and
-  # where the toolchain's native backend differs. Advisory only: see the note
-  # at the top of the file.
+  # The same checks on macOS, which is where the emulator is actually run and
+  # where the toolchain's native backend differs. Manual dispatch only; see the
+  # note at the top of the file for why it is not on the push trigger.
   macos:
+    if: github.event_name == 'workflow_dispatch'
     runs-on: macos-latest
-    continue-on-error: true
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
@@ -103,26 +109,11 @@ jobs:
           echo "$HOME/.moon/bin" >> $GITHUB_PATH
       - name: Update dependencies
         run: moon update
+      - name: Format check
+        run: moon fmt --check
       - name: Type check with warnings denied
         run: moon check --deny-warn
       - name: Run tests
         run: moon test
       - name: Build the CLI
         run: moon build cmd/main
-
-  # The run's verdict. It depends on both jobs but fails only when Linux did,
-  # so a cancelled macOS runner leaves the badge green while a real Linux
-  # regression still turns it red.
-  gate:
-    needs: [linux, macos]
-    if: always()
-    runs-on: ubuntu-latest
-    steps:
-      - name: Report the verdict
-        run: |
-          echo "linux: ${{ needs.linux.result }}"
-          echo "macos: ${{ needs.macos.result }} (advisory)"
-          if [ "${{ needs.linux.result }}" != "success" ]; then
-            echo "the required Linux job did not succeed"
-            exit 1
-          fi
