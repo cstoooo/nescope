@@ -12,13 +12,24 @@
 /// The PPU column and the disassembly text are deliberately not parsed: the
 /// first is the PPU's business and the second is a rendering choice, so a
 /// mismatch in either would not mean the CPU is wrong.
+///
+/// A line that is too short to hold the columns is a parse failure, not a line
+/// to skip. The first draft skipped short lines, which meant that a parser that
+/// had drifted would quietly return a shorter trace and both suites comparing
+/// against it would pass having checked fewer instructions. The callers assert
+/// the expected line count for the same reason.
 fn parse_golden(
   text : String,
-) -> Array[(UInt32, UInt32, UInt32, UInt32, UInt32, UInt32, Int64)] {
+) -> Array[(UInt32, UInt32, UInt32, UInt32, UInt32, UInt32, Int64)] raise {
   let out : Array[(UInt32, UInt32, UInt32, UInt32, UInt32, UInt32, Int64)] = []
   for raw in text.split("\n") {
-    if raw.length() < 80 {
+    if raw.length() == 0 {
       continue
+    }
+    if raw.length() < 80 {
+      fail(
+        "line \{out.length() + 1} of the golden log is only \{raw.length()} columns: \{raw}",
+      )
     }
     let line = raw.to_owned()
     out.push(
@@ -50,11 +61,11 @@ fn parse_pc(line : String) -> UInt32 {
 ///|
 /// Reads the hex digits following a `LABEL:` marker, skipping the left padding
 /// the log uses to keep its columns aligned.
-fn parse_field(line : String, label : String) -> UInt32 {
+fn parse_field(line : String, label : String) -> UInt32 raise {
   let view = line.exact_view(start=0, end=line.length())
   let at = match view.find(label) {
     Some(i) => i
-    None => return 0
+    None => fail("the golden log line has no \{label} column: \{line}")
   }
   let mut start = at + label.length()
   while start < view.length() {
@@ -84,11 +95,11 @@ fn parse_field(line : String, label : String) -> UInt32 {
 /// `CYC:` is decimal in the golden log while every register is hex, which is the
 /// one place the format is inconsistent; reading it as hex would desynchronise
 /// the cycle column from the third line onward.
-fn parse_decimal(line : String, label : String) -> Int64 {
+fn parse_decimal(line : String, label : String) -> Int64 raise {
   let view = line.exact_view(start=0, end=line.length())
   let at = match view.find(label) {
     Some(i) => i
-    None => return 0L
+    None => fail("the golden log line has no \{label} column: \{line}")
   }
   let mut start = at + label.length()
   while start < view.length() {

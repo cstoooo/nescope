@@ -102,7 +102,7 @@ test "a 16 KiB NROM mirrors into both halves of the upper map" {
 }
 
 ///|
-/// Reset reads the program counter from $FFFC, which for `nestest` is $C000.
+/// Reset reads the program counter from $FFFC, which for `nestest` is $C004.
 test "reset takes the program counter from the vector" {
   let cart = fixture_cart("nestest.nes")
   let console = Console::new(cart)
@@ -150,6 +150,9 @@ test "nestest runs through the console bus for the whole log" {
   let console = Console::new(cart)
   let log = read_text_fixture("nestest.log")
   let golden = parse_golden(log)
+  if golden.length() != 8991 {
+    fail("the golden log parsed into \{golden.length()} lines, expected 8991")
+  }
   console.reset()
   // The golden log is a CPU-only trace: it starts at $C000 rather than at the
   // cartridge's reset vector ($C004) and its first line already counts seven

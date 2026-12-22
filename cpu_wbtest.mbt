@@ -215,12 +215,18 @@ test "unimplemented opcodes are rejected by name" {
 /// The real `nestest` ROM is executed for its first 200 instructions and every
 /// line is compared with the golden log.
 ///
-/// Only the first 200 lines are checked here so that the fast test suite stays
-/// fast; `trace_test.mbt` runs the full 8991.
+/// Only the first 200 lines are checked here so that this CPU-only harness stays
+/// fast; `bus_wbtest.mbt` runs the full 8991 through the console. The count is
+/// asserted rather than clipped: reading `min(200, golden.length())` would let a
+/// parser that had lost most of the log pass this test having checked a handful
+/// of instructions.
 test "nestest matches the golden log for the first 200 instructions" {
   let rom = read_fixture("nestest.nes")
   let log = read_text_fixture("nestest.log")
   let golden = parse_golden(log)
+  if golden.length() != 8991 {
+    fail("the golden log parsed into \{golden.length()} lines, expected 8991")
+  }
   let (cpu, ram) = harness()
   // The ROM's 16-byte header precedes 16 KiB of PRG mapped at $C000 and 8 KiB of
   // CHR; `nestest` is executed from $C000 with no mapper, which is what makes it
@@ -232,8 +238,7 @@ test "nestest matches the golden log for the first 200 instructions" {
   // counts seven cycles that this CPU-only harness never executes. Seeding the
   // counter is what makes the columns comparable from line one.
   cpu.cycles = 7L
-  let checked = if golden.length() < 200 { golden.length() } else { 200 }
-  for i in 0..<checked {
+  for i in 0..<200 {
     let expected = golden[i]
     let actual = (cpu.pc, cpu.a, cpu.x, cpu.y, cpu.p, cpu.sp, cpu.cycles)
     check_eq(actual, expected)
