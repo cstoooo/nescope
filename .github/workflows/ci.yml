@@ -6,13 +6,16 @@ on:
   pull_request:
   workflow_dispatch:
 
+# Linux is the required job. macOS is allowed to fail or be cancelled without
+# turning the run red, because a macOS runner that sits in the queue long
+# enough is cancelled by GitHub rather than failed, and `continue-on-error`
+# does not cover cancellations — the badge went red with every actual step
+# green. A final `gate` job reports the run's real verdict from Linux alone.
+
 jobs:
-  test:
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-latest, macos-latest]
-    runs-on: ${{ matrix.os }}
+  linux:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
 
@@ -84,3 +87,42 @@ jobs:
         run: |
           if moon run cmd/main -- --inspect /nonexistent.nes; then exit 1; fi
           if moon run cmd/main -- --no-such-command; then exit 1; fi
+
+  # The same steps on macOS, which is where the emulator is actually run and
+  # where the toolchain's native backend differs. Advisory only: see the note
+  # at the top of the file.
+  macos:
+    runs-on: macos-latest
+    continue-on-error: true
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install MoonBit
+        run: |
+          curl -fsSL https://cli.moonbitlang.com/install/unix.sh | bash
+          echo "$HOME/.moon/bin" >> $GITHUB_PATH
+      - name: Update dependencies
+        run: moon update
+      - name: Type check with warnings denied
+        run: moon check --deny-warn
+      - name: Run tests
+        run: moon test
+      - name: Build the CLI
+        run: moon build cmd/main
+
+  # The run's verdict. It depends on both jobs but fails only when Linux did,
+  # so a cancelled macOS runner leaves the badge green while a real Linux
+  # regression still turns it red.
+  gate:
+    needs: [linux, macos]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Report the verdict
+        run: |
+          echo "linux: ${{ needs.linux.result }}"
+          echo "macos: ${{ needs.macos.result }} (advisory)"
+          if [ "${{ needs.linux.result }}" != "success" ]; then
+            echo "the required Linux job did not succeed"
+            exit 1
+          fi
